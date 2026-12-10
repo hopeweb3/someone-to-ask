@@ -67,7 +67,7 @@ export default function Scene({ type }: { type: string | null }) {
   const [far, near] = S[type || ''] || S['ancient-mountain']
   return (
     <div className="scene" ref={ref} aria-hidden>
-      <motion.svg viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice" style={{ scale: sc }}>
+      <motion.svg viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax meet" style={{ scale: sc }}>
         <motion.g style={{ x: farX }} fill="none" stroke="rgba(255,255,255,.34)" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">{far}</motion.g>
         <path d="M0 251h1200" stroke="rgba(255,255,255,.3)" strokeWidth="1" strokeDasharray="2 7" />
         <motion.g style={{ x: nearX, y: nearY }} fill="none" stroke="rgba(255,255,255,.72)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{near}</motion.g>
