@@ -7,11 +7,34 @@ import Scene from '../components/Scene'
 
 const COLORS = ['#46516B', '#755457', '#435E57']
 
+const WIKI: Record<string, string> = {
+  'yi-sun-sin': 'Yi_Sun-sin', 'kim-gu': 'Kim_Ku', 'jeong-yak-yong': 'Jeong_Yak-yong', confucius: 'Confucius',
+  'marie-curie': 'Marie_Curie', 'florence-nightingale': 'Florence_Nightingale', 'benjamin-franklin': 'Benjamin_Franklin',
+  'steve-jobs': 'Steve_Jobs', 'bill-gates': 'Bill_Gates', 'jeff-bezos': 'Jeff_Bezos', 'jensen-huang': 'Jensen_Huang',
+  'warren-buffett': 'Warren_Buffett', 'michael-burry': 'Michael_Burry',
+}
+const wikiCache: Record<string, Promise<string | null>> = {}
+function wikiImage(slug: string): Promise<string | null> {
+  const t = WIKI[slug]
+  if (!t) return Promise.resolve(null)
+  return (wikiCache[slug] ||= fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${t}`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => j?.thumbnail?.source?.replace(/\/\d+px-/, '/480px-') || j?.originalimage?.source || null)
+    .catch(() => null))
+}
+
 export function Portrait({ person }: { person: Person }) {
-  const [failed, setFailed] = useState(false)
-  if (person.portrait_url && !failed) {
-    return <div className="portrait"><img src={person.portrait_url} alt={`${person.name_ko} 초상`} loading="lazy" onError={() => setFailed(true)} /></div>
+  const [srcs, setSrcs] = useState<string[]>(person.portrait_url ? [person.portrait_url] : [])
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    let on = true
+    wikiImage(person.slug).then((u) => { if (!on) return; setSrcs([u, person.portrait_url].filter(Boolean) as string[]); setReady(true) })
+    return () => { on = false }
+  }, [person.slug])
+  if (srcs.length) {
+    return <div className="portrait"><img key={srcs[0]} src={srcs[0]} alt={`${person.name_ko} 초상`} referrerPolicy="no-referrer" onError={() => setSrcs((s) => s.slice(1))} /></div>
   }
+  if (!ready) return <div className="portrait plate" />
   return (
     <div className="portrait plate" role="img" aria-label={`${person.name_ko} 이름 도판`}>
       <span className="plate-ko">{person.name_ko.replace(/\s/g, '').slice(0, 1)}</span>

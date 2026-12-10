@@ -61,9 +61,9 @@ export default function Cassette({ glossX, fast }: Props) {
           <stop offset="1" stopColor="#c9ccd3" />
         </linearGradient>
         <linearGradient id="c-paper" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#eceded" />
-          <stop offset="0.6" stopColor="#dddfe1" />
-          <stop offset="1" stopColor="#c8cacd" />
+          <stop offset="0" stopColor="#efe9df" />
+          <stop offset="0.6" stopColor="#e2dbd0" />
+          <stop offset="1" stopColor="#cdc5b9" />
         </linearGradient>
         <linearGradient id="c-glass" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#1b1c1f" />
@@ -96,7 +96,7 @@ export default function Cassette({ glossX, fast }: Props) {
           <stop offset="1" stopColor="#2c2622" />
         </linearGradient>
         <radialGradient id="c-floor" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#8d94a3" stopOpacity="0.22" />
+          <stop offset="0" stopColor="#c98a3c" stopOpacity="0.13" />
           <stop offset="1" stopColor="#000" stopOpacity="0" />
         </radialGradient>
         <filter id="c-grain" x="0" y="0" width="100%" height="100%">
@@ -114,7 +114,7 @@ export default function Cassette({ glossX, fast }: Props) {
       <ellipse cx="500" cy="668" rx="430" ry="20" fill="#fff" opacity="0.05" filter="url(#c-soft)" />
 
       {/* loose magnetic tape escaping the shell */}
-      <g fill="none" strokeLinecap="round">
+      <g fill="none" strokeLinecap="round" display="none">
         <path d="M 716 624 C 742 706, 880 742, 968 684 C 1056 626, 1084 520, 1040 452 C 1008 402, 936 404, 918 452 C 904 490, 940 520, 968 500" stroke="url(#c-ribbon)" strokeWidth="13" />
         <path d="M 716 624 C 742 706, 880 742, 968 684 C 1056 626, 1084 520, 1040 452 C 1008 402, 936 404, 918 452 C 904 490, 940 520, 968 500" stroke="rgba(215,220,230,.34)" strokeWidth="1.4" transform="translate(-3 -4)" />
         <ellipse cx="948" cy="566" rx="8" ry="7" fill="#1a1613" stroke="rgba(215,220,230,.3)" strokeWidth="1" />

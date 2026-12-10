@@ -17,7 +17,7 @@ export default function Credits() {
       <p className="fine">본문은 아래 자료에 근거한 편집 요약이며, 인물의 발언을 지어내지 않습니다. 질문은 서비스가 제안하는 것입니다.</p>
       <h2>초상</h2>
       <ul className="cred">
-        {content.people.map((p) => <li key={p.slug}><b>{p.name_ko}</b><span>{p.portrait_credit || '활자 도판'}</span></li>)}
+        {content.people.map((p) => <li key={p.slug}><b>{p.name_ko}</b><a href={`https://en.wikipedia.org/wiki/${p.name_en.replace(/ /g, '_')}`} target="_blank" rel="noreferrer">Wikipedia 문서의 대표 이미지 (Wikimedia Commons, 라이선스는 해당 파일 페이지 참조) ↗</a></li>)}
       </ul>
       <h2>기록의 출처</h2>
       <ul className="cred">

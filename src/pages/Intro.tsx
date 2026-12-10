@@ -2,6 +2,8 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
 import Cassette from '../components/Cassette'
+import { STRIP_L, STRIP_R } from '../heroPaths'
+import '../hero.css'
 
 // Short mechanical click, synthesised. Only ever runs after a user gesture.
 function clickSound() {
@@ -58,22 +60,34 @@ export default function Intro() {
       </header>
 
       <main className="intro-main">
-        <div className="cassette-stage">
-          <motion.button
-            type="button" className="cassette-btn" aria-label="카세트를 눌러 시작하기" onClick={start}
-            style={{ rotateX, rotateY }}
-            animate={pressed ? { scale: 0.965, y: 10 } : { scale: 1, y: 0 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 18 }}
-          >
-            <Cassette glossX={glossX} fast={pressed} />
-          </motion.button>
+        <div className="hero-clip">
+          <div className="hero-stage">
+            <div className="hero-art" aria-hidden>
+              <div className="glow"><i className="layer strip-l" /><i className="layer strip-r" /></div>
+              <svg className="flow" viewBox="0 0 1280 390" preserveAspectRatio="none">
+                <path d={STRIP_L} /><path d={STRIP_R} />
+              </svg>
+              {['f1', 'f2', 'f3', 'f4', 'f5'].map((f) => <i key={f} className={`layer fig ${f}`} />)}
+            </div>
+            <div className="cassette-stage">
+              <motion.button
+                type="button" className="cassette-btn" aria-label="카세트를 눌러 재생하기" onClick={start}
+                style={{ rotateX, rotateY }}
+                animate={pressed ? { scale: 0.965, y: 8 } : { scale: 1, y: 0 }}
+                transition={{ type: 'spring', stiffness: 260, damping: 18 }}
+              >
+                <Cassette glossX={glossX} fast={pressed} />
+              </motion.button>
+            </div>
+          </div>
         </div>
 
         <div className="intro-copy">
+          <p className="intro-eyebrow">BEEN THERE <span aria-hidden>──</span> SIDE A</p>
           <h1>물어볼 어른</h1>
-          <p>내가 지금 하는 고민을<br />먼저 해본 사람이 있다면?</p>
+          <p className="intro-sub">내가 지금 하는 고민을<br /><em>먼저 해본 사람</em>이 있다면?</p>
           <button type="button" className={`play ${pressed ? 'is-down' : ''}`} onClick={start}>
-            <span className="play-cap"><i aria-hidden>▶</i>시작하기</span>
+            <i aria-hidden>▶</i>재생하기
           </button>
         </div>
       </main>
