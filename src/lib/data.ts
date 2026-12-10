@@ -1,0 +1,111 @@
+import { createClient, SupabaseClient } from '@supabase/supabase-js'
+import seed from '../data/seed.json'
+
+export type Person = {
+  slug: string; name_ko: string; name_en: string; occupation: string | null; biography: string | null
+  portrait_url: string | null; portrait_credit: string | null; scene_type: string | null
+}
+export type Topic = { slug: string; title: string; label: string | null; keywords: string[]; display_order: number }
+export type Perspective = {
+  id: string; topic_slug: string; person: Person; title: string; historical_context: string
+  takeaway_question: string; source_title: string | null; source_url: string | null; display_order: number
+}
+export type Content = { topics: Topic[]; people: Person[]; perspectives: Perspective[]; origin: 'supabase' | 'bundled' }
+
+const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
+export const supabase: SupabaseClient | null = url && key ? createClient(url, key) : null
+
+// Bundled copy of the seed. Only used when Supabase cannot be reached, and the UI says so.
+function bundled(): Content {
+  const people = seed.people as Person[]
+  const bySlug = Object.fromEntries(people.map((p) => [p.slug, p]))
+  return {
+    origin: 'bundled',
+    people,
+    topics: seed.topics as Topic[],
+    perspectives: seed.perspectives.map((v) => ({
+      id: `${v.topic}--${v.person}`, topic_slug: v.topic, person: bySlug[v.person], title: v.title,
+      historical_context: v.context, takeaway_question: v.question, source_title: v.source_title,
+      source_url: v.source_url, display_order: v.order,
+    })),
+  }
+}
+
+async function fromSupabase(): Promise<Content> {
+  if (!supabase) throw new Error('Supabase env missing')
+  const [t, p, v] = await Promise.all([
+    supabase.from('topics').select('id, slug, title, label, keywords, display_order').order('display_order'),
+    supabase.from('people').select('id, slug, name_ko, name_en, occupation, biography, portrait_url, portrait_credit, scene_type').order('name_ko'),
+    supabase.from('perspectives').select('id, topic_id, person_id, title, historical_context, takeaway_question, source_title, source_url, display_order').eq('published', true).order('display_order'),
+  ])
+  if (t.error || p.error || v.error) throw t.error || p.error || v.error
+  if (!t.data?.length || !p.data?.length || !v.data?.length) throw new Error('Supabase tables are empty')
+  const topicById = Object.fromEntries(t.data.map((x: any) => [x.id, x]))
+  const personById = Object.fromEntries(p.data.map((x: any) => [x.id, x]))
+  return {
+    origin: 'supabase',
+    topics: t.data as any,
+    people: p.data as any,
+    perspectives: v.data.map((x: any) => ({ ...x, topic_slug: topicById[x.topic_id]?.slug, person: personById[x.person_id] })),
+  }
+}
+
+let cache: Promise<Content> | null = null
+export function loadContent(): Promise<Content> {
+  if (!cache) {
+    cache = fromSupabase().catch((e) => {
+      console.warn('[someone-to-ask] Supabase read failed, showing bundled copy:', e?.message || e)
+      return bundled()
+    })
+  }
+  return cache
+}
+
+export function matchTopics(text: string, topics: Topic[]): Topic[] {
+  const s = text.replace(/\s+/g, ' ')
+  return topics
+    .map((t) => ({ t, n: t.keywords.filter((k) => s.includes(k)).length }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n || a.t.display_order - b.t.display_order)
+    .map((x) => x.t)
+}
+
+// ----- personal records: this browser only -----
+export type Note = {
+  id: string; concern: string; topicTitle: string; topicSlug: string; personName: string
+  perspectiveTitle: string; question: string; action: string; revisitDate: string; createdAt: string
+}
+const NOTES = 'sta.notes.v1'
+export const getNotes = (): Note[] => { try { return JSON.parse(localStorage.getItem(NOTES) || '[]') } catch { return [] } }
+export const saveNote = (n: Note) => { try { localStorage.setItem(NOTES, JSON.stringify([n, ...getNotes()])) } catch { /* storage unavailable */ } }
+export const deleteNote = (id: string) => { try { localStorage.setItem(NOTES, JSON.stringify(getNotes().filter((n) => n.id !== id))) } catch { /* noop */ } }
+
+const DRAFT = 'sta.draft.v1'
+export type Draft = { topicSlug: string; perspectiveId: string; concern: string }
+export const setDraft = (d: Partial<Draft>) => { try { sessionStorage.setItem(DRAFT, JSON.stringify({ ...getDraft(), ...d })) } catch { /* noop */ } }
+export const getDraft = (): Partial<Draft> => { try { return JSON.parse(sessionStorage.getItem(DRAFT) || '{}') } catch { return {} } }
+
+export function downloadIcs(n: Note) {
+  const d = n.revisitDate.replace(/-/g, '')
+  const next = new Date(n.revisitDate + 'T00:00:00'); next.setDate(next.getDate() + 1)
+  const pad = (x: number) => String(x).padStart(2, '0')
+  const end = `${next.getFullYear()}${pad(next.getMonth() + 1)}${pad(next.getDate())}`
+  const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;')
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
+  const ics = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Someone to Ask//KO', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+    `UID:${n.id}@someone-to-ask`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${end}`,
+    `SUMMARY:${esc('다시 생각해 보기: ' + n.topicTitle)}`,
+    `DESCRIPTION:${esc(`나의 질문: ${n.question}\n이번 주에 실천할 한 가지: ${n.action || '-'}\n참고한 사람: ${n.personName} (${n.perspectiveTitle})`)}`,
+    'END:VEVENT', 'END:VCALENDAR',
+  ].join('\r\n')
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }))
+  a.download = `someone-to-ask-${n.revisitDate}.ics`
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+}
+
+export const noteText = (n: Note) =>
+  `[물어볼 어른]\n고민: ${n.concern || n.topicTitle}\n참고한 사람: ${n.personName} / ${n.perspectiveTitle}\n나의 질문: ${n.question}\n이번 주에 실천할 한 가지: ${n.action || '-'}\n다시 생각해 볼 날짜: ${n.revisitDate || '-'}`
