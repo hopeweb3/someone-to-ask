@@ -83,8 +83,8 @@ export default function Intro() {
         </div>
 
         <div className="intro-copy">
-          <p className="intro-eyebrow">BEEN THERE <span aria-hidden>──</span> SIDE A</p>
           <h1>물어볼 어른</h1>
+          <p className="intro-en">Someone to Ask</p>
           <p className="intro-sub">내가 지금 하는 고민을<br /><em>먼저 해본 사람</em>이 있다면?</p>
           <button type="button" className={`play ${pressed ? 'is-down' : ''}`} onClick={start}>
             <i aria-hidden>▶</i>재생하기

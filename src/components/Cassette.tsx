@@ -154,7 +154,6 @@ export default function Cassette({ glossX, fast }: Props) {
 
       {/* label typography: real text, separate layer from the artwork */}
       <g className="c-type">
-        <text x="98" y="84" className="c-mono" fontSize="15" letterSpacing="5" fill="#26272a">BEEN THERE</text>
         <text x="100" y="162" className="c-hand" fontSize="98" fill="#131315" transform="rotate(-1.6 100 162)">물어볼 어른</text>
         <g transform="translate(812 74)">
           <rect width="94" height="94" rx="6" fill="#131315" />
