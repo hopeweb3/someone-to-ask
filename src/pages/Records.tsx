@@ -13,14 +13,14 @@ const WIKI: Record<string, string> = {
   'steve-jobs': 'Steve_Jobs', 'bill-gates': 'Bill_Gates', 'jeff-bezos': 'Jeff_Bezos', 'jensen-huang': 'Jensen_Huang',
   'warren-buffett': 'Warren_Buffett', 'michael-burry': 'Michael_Burry',
 }
-const wikiCache: Record<string, Promise<string | null>> = {}
-function wikiImage(slug: string): Promise<string | null> {
+const wikiCache: Record<string, Promise<string[]>> = {}
+function wikiImage(slug: string): Promise<string[]> {
   const t = WIKI[slug]
-  if (!t) return Promise.resolve(null)
+  if (!t) return Promise.resolve([])
   return (wikiCache[slug] ||= fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${t}`)
     .then((r) => (r.ok ? r.json() : null))
-    .then((j) => j?.thumbnail?.source?.replace(/\/\d+px-/, '/480px-') || j?.originalimage?.source || null)
-    .catch(() => null))
+    .then((j) => [j?.thumbnail?.source, j?.originalimage?.source].filter(Boolean) as string[])
+    .catch(() => []))
 }
 
 export function Portrait({ person }: { person: Person }) {
@@ -28,11 +28,11 @@ export function Portrait({ person }: { person: Person }) {
   const [ready, setReady] = useState(false)
   useEffect(() => {
     let on = true
-    wikiImage(person.slug).then((u) => { if (!on) return; setSrcs([u, person.portrait_url].filter(Boolean) as string[]); setReady(true) })
+    wikiImage(person.slug).then((u) => { if (!on) return; setSrcs([...u, person.portrait_url].filter(Boolean) as string[]); setReady(true) })
     return () => { on = false }
   }, [person.slug])
   if (srcs.length) {
-    return <div className="portrait"><img key={srcs[0]} src={srcs[0]} alt={`${person.name_ko} 초상`} referrerPolicy="no-referrer" onError={() => setSrcs((s) => s.slice(1))} /></div>
+    return <div className="portrait"><img key={srcs[0]} src={srcs[0]} alt={`${person.name_ko} 초상`} onError={() => setSrcs((s) => s.slice(1))} /></div>
   }
   if (!ready) return <div className="portrait plate" />
   return (
