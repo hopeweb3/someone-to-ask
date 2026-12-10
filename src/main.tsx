@@ -18,6 +18,8 @@ import '@fontsource/gowun-batang/korean-400.css'
 import '@fontsource/gowun-batang/korean-700.css'
 import '@fontsource/gowun-batang/latin-400.css'
 import '@fontsource/gowun-batang/latin-700.css'
+import '@fontsource/song-myung/korean-400.css'
+import '@fontsource/song-myung/latin-400.css'
 import './styles.css'
 
 const Ctx = createContext<Content | null>(null)
