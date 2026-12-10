@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { Loading, useContent } from '../main'
 import { Person, setDraft } from '../lib/data'
 import Scene from '../components/Scene'
+import { LangSwitch, useI18n } from '../i18n'
 
 const COLORS = ['#46516B', '#755457', '#435E57']
 
@@ -32,13 +33,13 @@ export function Portrait({ person }: { person: Person }) {
     return () => { on = false }
   }, [person.slug])
   if (srcs.length) {
-    return <div className="portrait"><img key={srcs[0]} src={srcs[0]} alt={`${person.name_ko} 초상`} onError={() => setSrcs((s) => s.slice(1))} /></div>
+    return <div className="portrait"><img key={srcs[0]} src={srcs[0]} alt={person.name} onError={() => setSrcs((s) => s.slice(1))} /></div>
   }
   if (!ready) return <div className="portrait plate" />
   return (
-    <div className="portrait plate" role="img" aria-label={`${person.name_ko} 이름 도판`}>
-      <span className="plate-ko">{person.name_ko.replace(/\s/g, '').slice(0, 1)}</span>
-      <span className="plate-en mono">{person.name_en}</span>
+    <div className="portrait plate" role="img" aria-label={person.name}>
+      <span className="plate-ko">{person.name.replace(/\s/g, '').slice(0, 1)}</span>
+      <span className="plate-en mono">{person.name}</span>
     </div>
   )
 }
@@ -47,6 +48,7 @@ export default function Records() {
   const { topicId } = useParams()
   const content = useContent()
   const nav = useNavigate()
+  const { t } = useI18n()
   const [active, setActive] = useState(0)
   const refs = useRef<(HTMLElement | null)[]>([])
 
@@ -63,15 +65,15 @@ export default function Records() {
   }, [list.length, topicId])
 
   if (!content) return <Loading />
-  if (!topic) return <div className="page"><p className="lead">이 고민을 찾지 못했어요. <Link to="/ask">고민 목록으로 돌아가기</Link></p></div>
+  if (!topic) return <div className="page"><p className="lead">{t('rec_missing')} <Link to="/ask">{t('rec_missing_link')}</Link></p></div>
 
   const take = (id: string) => { setDraft({ topicSlug: topic.slug, perspectiveId: id }); nav('/pack') }
 
   return (
     <div className="records">
       <header className="rec-head">
-        <Link to="/ask" className="mono-link">← 고민 목록</Link>
-        <span className="rec-topic">{topic.title}</span>
+        <Link to="/ask" className="mono-link">← {t('rec_back')}</Link>
+        <span className="rec-right"><span className="rec-topic">{topic.title}</span><LangSwitch /></span>
       </header>
 
       {list.map((p, i) => (
@@ -80,18 +82,18 @@ export default function Records() {
             <motion.div className="ch-left" initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ amount: 0.4 }} transition={{ duration: 0.7 }}>
               <Portrait person={p.person} />
               <p className="mono ch-no">{String(i + 1).padStart(2, '0')} / {String(list.length).padStart(2, '0')}</p>
-              <h2>{p.person.name_ko}</h2>
-              <p className="mono ch-en">{p.person.name_en}{p.person.occupation ? ` · ${p.person.occupation}` : ''}</p>
-              <p className="ch-view"><span className="mono">관점</span>{p.title}</p>
+              <h2>{p.person.name}</h2>
+              <p className="mono ch-en">{p.person.sub}{p.person.occupation ? ` · ${p.person.occupation}` : ''}</p>
+              <p className="ch-view"><span className="mono">{t('rec_view')}</span>{p.title}</p>
             </motion.div>
             <motion.div className="ch-right" initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ amount: 0.3 }} transition={{ duration: 0.8, delay: 0.1 }}>
-              <p className="tag mono">기록 · 실제 삶에 대한 편집 요약</p>
+              <p className="tag mono">{t('rec_tag_story')}</p>
               {p.historical_context.split('\n\n').map((para, k) => <p key={k} className="story">{para}</p>)}
-              {p.source_url && <a className="source mono" href={p.source_url} target="_blank" rel="noreferrer">출처 · {p.source_title} ↗</a>}
+              {p.source_url && <a className="source mono" href={p.source_url} target="_blank" rel="noreferrer">{t('rec_source')} · {p.source_title} ↗</a>}
               <div className="take">
-                <p className="tag mono">가져갈 질문 · 서비스가 제안하는 질문</p>
+                <p className="tag mono">{t('rec_tag_q')}</p>
                 <p className="q">{p.takeaway_question}</p>
-                <button className="btn light" onClick={() => take(p.id)}>이 질문 가져가기 →</button>
+                <button className="btn light" onClick={() => take(p.id)}>{t('rec_take')}</button>
               </div>
             </motion.div>
           </div>
@@ -99,10 +101,10 @@ export default function Records() {
         </section>
       ))}
 
-      <nav className="rec-nav" aria-label="인물 이동">
+      <nav className="rec-nav" aria-label={t('rec_nav')}>
         {list.map((p, i) => (
           <button key={p.id} className={i === active ? 'on' : ''} onClick={() => refs.current[i]?.scrollIntoView({ behavior: 'smooth' })}>
-            {p.person.name_ko}
+            {p.person.name}
           </button>
         ))}
       </nav>

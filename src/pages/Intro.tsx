@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
 import Cassette from '../components/Cassette'
+import { LangSwitch, useI18n } from '../i18n'
 import { STRIP_L, STRIP_R } from '../heroPaths'
 import '../hero.css'
 
@@ -29,6 +30,7 @@ function clickSound() {
 
 export default function Intro() {
   const nav = useNavigate()
+  const { t, lang } = useI18n()
   const [pressed, setPressed] = useState(false)
   const stage = useRef<HTMLDivElement>(null)
   const mx = useMotionValue(0)
@@ -56,7 +58,7 @@ export default function Intro() {
     <div className="intro" ref={stage} onPointerMove={move} onPointerLeave={() => { mx.set(0); my.set(0) }}>
       <header className="intro-head">
         <Link to="/" className="brand"><b>물어볼 어른</b><span>Someone to Ask</span></Link>
-        <Link to="/notebook" className="mono-link">나의 노트 ↗</Link>
+        <div className="topbar-right"><Link to="/notebook" className="mono-link">{t('notebook_link')}</Link><LangSwitch /></div>
       </header>
 
       <main className="intro-main">
@@ -71,7 +73,7 @@ export default function Intro() {
             </div>
             <div className="cassette-stage">
               <motion.button
-                type="button" className="cassette-btn" aria-label="카세트를 눌러 재생하기" onClick={start}
+                type="button" className="cassette-btn" aria-label={t('play_aria')} onClick={start}
                 style={{ rotateX, rotateY }}
                 animate={pressed ? { scale: 0.965, y: 8 } : { scale: 1, y: 0 }}
                 transition={{ type: 'spring', stiffness: 260, damping: 18 }}
@@ -82,12 +84,12 @@ export default function Intro() {
           </div>
         </div>
 
-        <div className="intro-copy">
-          <h1>물어볼 어른</h1>
-          <p className="intro-en">Someone to Ask</p>
-          <p className="intro-sub">내가 지금 하는 고민을<br /><em>먼저 해본 사람</em>이 있다면?</p>
+        <div className={`intro-copy l-${lang}`}>
+          <h1>{t('intro_title')}</h1>
+          <p className="intro-en">{t('intro_sub')}</p>
+          <p className="intro-sub">{t('intro_l1')}<br />{t('intro_pre')}<em>{t('intro_em')}</em>{t('intro_post')}</p>
           <button type="button" className={`play ${pressed ? 'is-down' : ''}`} onClick={start}>
-            <i aria-hidden>▶</i>재생하기
+            <i aria-hidden>▶</i>{t('play')}
           </button>
         </div>
       </main>

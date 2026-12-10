@@ -1,9 +1,11 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
 import seed from '../data/seed.json'
+import tr from '../data/tr.json'
 
 export type Person = {
   slug: string; name_ko: string; name_en: string; occupation: string | null; biography: string | null
   portrait_url: string | null; portrait_credit: string | null; scene_type: string | null
+  name: string; sub: string
 }
 export type Topic = { slug: string; title: string; label: string | null; keywords: string[]; display_order: number }
 export type Perspective = {
@@ -62,10 +64,38 @@ export function loadContent(): Promise<Content> {
   return cache
 }
 
+type TrLang = { topics: Record<string, { title: string; label: string; keywords: string[] }>; people: Record<string, { name: string; occupation: string }>; persp: Record<string, { title: string; context: string; question: string }> }
+const TR = tr as unknown as Record<string, TrLang>
+
+// Korean comes from Supabase. English and Chinese are an overlay keyed by slug.
+export function localize(c: Content, lang: 'ko' | 'en' | 'zh'): Content {
+  const L = lang === 'ko' ? null : TR[lang]
+  const person = (p: Person): Person => ({
+    ...p,
+    name: L?.people[p.slug]?.name ?? p.name_ko,
+    sub: lang === 'en' ? p.name_ko : p.name_en,
+    occupation: L?.people[p.slug]?.occupation ?? p.occupation,
+  })
+  return {
+    origin: c.origin,
+    people: c.people.map(person),
+    topics: c.topics.map((t) => ({
+      ...t,
+      title: L?.topics[t.slug]?.title ?? t.title,
+      label: L?.topics[t.slug]?.label ?? t.label,
+      keywords: [...t.keywords, ...(TR.en.topics[t.slug]?.keywords ?? []), ...(TR.zh.topics[t.slug]?.keywords ?? [])],
+    })),
+    perspectives: c.perspectives.map((v) => {
+      const x = L?.persp[`${v.topic_slug}--${v.person.slug}`]
+      return { ...v, person: person(v.person), title: x?.title ?? v.title, historical_context: x?.context ?? v.historical_context, takeaway_question: x?.question ?? v.takeaway_question }
+    }),
+  }
+}
+
 export function matchTopics(text: string, topics: Topic[]): Topic[] {
-  const s = text.replace(/\s+/g, ' ')
+  const s = text.replace(/\s+/g, ' ').toLowerCase()
   return topics
-    .map((t) => ({ t, n: t.keywords.filter((k) => s.includes(k)).length }))
+    .map((t) => ({ t, n: t.keywords.filter((k) => s.includes(k.toLowerCase())).length }))
     .filter((x) => x.n > 0)
     .sort((a, b) => b.n - a.n || a.t.display_order - b.t.display_order)
     .map((x) => x.t)
@@ -86,7 +116,8 @@ export type Draft = { topicSlug: string; perspectiveId: string; concern: string 
 export const setDraft = (d: Partial<Draft>) => { try { sessionStorage.setItem(DRAFT, JSON.stringify({ ...getDraft(), ...d })) } catch { /* noop */ } }
 export const getDraft = (): Partial<Draft> => { try { return JSON.parse(sessionStorage.getItem(DRAFT) || '{}') } catch { return {} } }
 
-export function downloadIcs(n: Note) {
+export type NoteLabels = { think: string; q: string; action: string; person: string; date: string; concern: string }
+export function downloadIcs(n: Note, L: NoteLabels) {
   const d = n.revisitDate.replace(/-/g, '')
   const next = new Date(n.revisitDate + 'T00:00:00'); next.setDate(next.getDate() + 1)
   const pad = (x: number) => String(x).padStart(2, '0')
@@ -96,8 +127,8 @@ export function downloadIcs(n: Note) {
   const ics = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Someone to Ask//KO', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
     `UID:${n.id}@someone-to-ask`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${end}`,
-    `SUMMARY:${esc('다시 생각해 보기: ' + n.topicTitle)}`,
-    `DESCRIPTION:${esc(`나의 질문: ${n.question}\n이번 주에 실천할 한 가지: ${n.action || '-'}\n참고한 사람: ${n.personName} (${n.perspectiveTitle})`)}`,
+    `SUMMARY:${esc(L.think + ': ' + n.topicTitle)}`,
+    `DESCRIPTION:${esc(`${L.q}: ${n.question}\n${L.action}: ${n.action || '-'}\n${L.person}: ${n.personName} (${n.perspectiveTitle})`)}`,
     'END:VEVENT', 'END:VCALENDAR',
   ].join('\r\n')
   const a = document.createElement('a')
@@ -107,5 +138,5 @@ export function downloadIcs(n: Note) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000)
 }
 
-export const noteText = (n: Note) =>
-  `[물어볼 어른]\n고민: ${n.concern || n.topicTitle}\n참고한 사람: ${n.personName} / ${n.perspectiveTitle}\n나의 질문: ${n.question}\n이번 주에 실천할 한 가지: ${n.action || '-'}\n다시 생각해 볼 날짜: ${n.revisitDate || '-'}`
+export const noteText = (n: Note, L: NoteLabels) =>
+  `[Someone to Ask]\n${L.concern}: ${n.concern || n.topicTitle}\n${L.person}: ${n.personName} / ${n.perspectiveTitle}\n${L.q}: ${n.question}\n${L.action}: ${n.action || '-'}\n${L.date}: ${n.revisitDate || '-'}`

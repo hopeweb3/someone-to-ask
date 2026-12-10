@@ -1,8 +1,9 @@
-import React, { createContext, useContext, useEffect, useState } from 'react'
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Content, loadContent } from './lib/data'
+import { Content, loadContent, localize } from './lib/data'
+import { I18nProvider, LangSwitch, useI18n } from './i18n'
 import Intro from './pages/Intro'
 import Ask from './pages/Ask'
 import Records from './pages/Records'
@@ -26,10 +27,11 @@ const Ctx = createContext<Content | null>(null)
 export const useContent = () => useContext(Ctx)
 
 export function TopBar({ back, backLabel, right }: { back?: string; backLabel?: string; right?: React.ReactNode }) {
+  const { t } = useI18n()
   return (
     <header className="topbar">
       {back ? <Link to={back} className="mono-link">← {backLabel}</Link> : <Link to="/" className="brand"><b>물어볼 어른</b><span>Someone to Ask</span></Link>}
-      <div className="topbar-right">{right ?? <Link to="/notebook" className="mono-link">나의 노트 ↗</Link>}</div>
+      <div className="topbar-right">{right ?? <Link to="/notebook" className="mono-link">{t('notebook_link')}</Link>}<LangSwitch /></div>
     </header>
   )
 }
@@ -40,9 +42,11 @@ export function Loading() {
 
 function Shell() {
   const loc = useLocation()
-  const [content, setContent] = useState<Content | null>(null)
-  useEffect(() => { loadContent().then(setContent) }, [])
+  const { lang, t } = useI18n()
+  const [raw, setRaw] = useState<Content | null>(null)
+  useEffect(() => { loadContent().then(setRaw) }, [])
   useEffect(() => { window.scrollTo(0, 0) }, [loc.pathname])
+  const content = useMemo(() => (raw ? localize(raw, lang) : null), [raw, lang])
   return (
     <Ctx.Provider value={content}>
       <div className="grain" aria-hidden />
@@ -61,8 +65,8 @@ function Shell() {
       </AnimatePresence>
       {content && loc.pathname !== '/' && (
         <footer className="site-foot mono">
-          <span>{content.origin === 'supabase' ? 'DATA · SUPABASE DATABASE' : 'DATA · 내장 사본 표시 중 (Supabase 연결 안 됨)'}</span>
-          <Link to="/credits">출처와 초상 크레디트</Link>
+          <span>{content.origin === 'supabase' ? t('foot_db') : t('foot_local')}</span>
+          <Link to="/credits">{t('foot_credits')}</Link>
         </footer>
       )}
     </Ctx.Provider>
@@ -70,5 +74,5 @@ function Shell() {
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode><BrowserRouter><Shell /></BrowserRouter></React.StrictMode>,
+  <React.StrictMode><BrowserRouter><I18nProvider><Shell /></I18nProvider></BrowserRouter></React.StrictMode>,
 )
