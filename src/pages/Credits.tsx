@@ -30,6 +30,7 @@ export default function Credits() {
         ))}
       </ul>
       <p className="fine">{t('cr_scenes')}</p>
+      <p className="fine">{t('cr_music')}</p>
     </div>
   )
 }

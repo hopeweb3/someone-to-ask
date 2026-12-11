@@ -232,3 +232,14 @@ html[lang='en'] .mono { letter-spacing: 0.12em; }
   .rec-topic { display: none; }
   .intro-head .mono-link { font-size: 13px; }
 }
+
+/* ---------- music toggle ---------- */
+.snd { width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 50%; display: inline-grid; place-items: center; background: rgba(0, 0, 0, 0.35); transition: border-color 0.2s; flex: none; }
+.snd:hover { border-color: #f5ecda; }
+.snd .bars { display: flex; align-items: flex-end; gap: 2px; height: 12px; }
+.snd .bars i { width: 2px; height: 3px; background: rgba(244, 245, 246, 0.55); border-radius: 1px; }
+.snd.on .bars i { background: #e8a94f; animation: eq 0.9s ease-in-out infinite alternate; }
+.snd.on .bars i:nth-child(2) { animation-delay: -0.3s; }
+.snd.on .bars i:nth-child(3) { animation-delay: -0.6s; }
+@keyframes eq { from { height: 3px; } to { height: 12px; } }
+@media (prefers-reduced-motion: reduce) { .snd.on .bars i { animation: none; height: 9px; } }

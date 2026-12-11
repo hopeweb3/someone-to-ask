@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { SoundToggle } from './sound'
 
 export type Lang = 'en' | 'ko' | 'zh'
 const ORDER: Lang[] = ['ko', 'en', 'zh']
@@ -13,6 +14,9 @@ const S = {
   intro_em: ['먼저 해본 사람', 'someone has been there', '已经有人经历过'],
   intro_post: ['이 있다면?', ' before?', '呢？'],
   play: ['재생하기', 'Play', '播放'],
+  snd_on: ['음악 켜기', 'Turn music on', '打开音乐'],
+  snd_off: ['음악 끄기', 'Turn music off', '关闭音乐'],
+  cr_music: ['배경 음악은 이 서비스를 위해 직접 만든 피아노 곡입니다.', 'The background music is an original piano piece made for this service.', '背景音乐是为本服务创作的原创钢琴曲。'],
   play_aria: ['카세트를 눌러 재생하기', 'Press the cassette to play', '按下磁带开始'],
   loading: ['LOADING THE ARCHIVE', 'LOADING THE ARCHIVE', 'LOADING THE ARCHIVE'],
   foot_db: ['DATA · SUPABASE DATABASE', 'DATA · SUPABASE DATABASE', 'DATA · SUPABASE DATABASE'],
@@ -119,12 +123,15 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
 const LABEL: Record<Lang, string> = { ko: '한국어', en: 'EN', zh: '中文' }
 export function LangSwitch() {
-  const { lang, setLang } = useI18n()
+  const { lang, setLang, t } = useI18n()
   return (
+    <>
+    <SoundToggle labelOn={t('snd_on')} labelOff={t('snd_off')} />
     <div className="lang" role="group" aria-label="Language">
       {ORDER.map((l) => (
         <button key={l} type="button" className={l === lang ? 'on' : ''} aria-pressed={l === lang} onClick={() => setLang(l)}>{LABEL[l]}</button>
       ))}
     </div>
+    </>
   )
 }

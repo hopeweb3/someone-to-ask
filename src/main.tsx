@@ -4,6 +4,7 @@ import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-do
 import { AnimatePresence, motion } from 'framer-motion'
 import { Content, loadContent, localize } from './lib/data'
 import { I18nProvider, LangSwitch, useI18n } from './i18n'
+import { SoundProvider } from './sound'
 import Intro from './pages/Intro'
 import Ask from './pages/Ask'
 import Records from './pages/Records'
@@ -74,5 +75,5 @@ function Shell() {
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode><BrowserRouter><I18nProvider><Shell /></I18nProvider></BrowserRouter></React.StrictMode>,
+  <React.StrictMode><BrowserRouter><I18nProvider><SoundProvider><Shell /></SoundProvider></I18nProvider></BrowserRouter></React.StrictMode>,
 )

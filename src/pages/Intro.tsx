@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
 import Cassette from '../components/Cassette'
 import { LangSwitch, useI18n } from '../i18n'
+import { useSound } from '../sound'
 import { STRIP_L, STRIP_R } from '../heroPaths'
 import '../hero.css'
 
@@ -31,6 +32,7 @@ function clickSound() {
 export default function Intro() {
   const nav = useNavigate()
   const { t, lang } = useI18n()
+  const sound = useSound()
   const [pressed, setPressed] = useState(false)
   const stage = useRef<HTMLDivElement>(null)
   const mx = useMotionValue(0)
@@ -51,6 +53,7 @@ export default function Intro() {
     if (pressed) return
     setPressed(true)
     clickSound()
+    sound.start()
     setTimeout(() => nav('/ask'), 520)
   }
 
