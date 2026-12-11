@@ -20,8 +20,10 @@ const envUrl = String(import.meta.env.VITE_SUPABASE_URL ?? '').trim()
 const envKey = String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '').trim()
 const url = /^https:\/\/[a-z0-9]+\.supabase\.co\/?$/.test(envUrl) ? envUrl : DEFAULT_URL
 // A publishable key (sb_publishable_...) or legacy anon JWT (eyJ...). Anything else, such as a URL pasted by mistake, is rejected.
-const key = /^(sb_publishable_|eyJ)/.test(envKey) ? envKey : ''
-const keyProblem = !envKey ? 'VITE_SUPABASE_PUBLISHABLE_KEY is not set in Vercel' : !key ? 'VITE_SUPABASE_PUBLISHABLE_KEY holds a wrong value (it should start with sb_publishable_)' : ''
+// The publishable key is meant to ship in the browser. Reads are limited by Row Level Security.
+const DEFAULT_KEY = 'sb_publishable_dIvKEZojVEPzocGfppSzBg_1olxQA3G'
+const key = /^(sb_publishable_|eyJ)/.test(envKey) ? envKey : DEFAULT_KEY
+const keyProblem = ''
 export const supabase: SupabaseClient | null = key ? createClient(url, key) : null
 
 // Bundled copy of the seed. Only used when Supabase cannot be reached, and the UI says so.
