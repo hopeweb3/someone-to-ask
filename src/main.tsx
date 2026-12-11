@@ -66,7 +66,7 @@ function Shell() {
       </AnimatePresence>
       {content && loc.pathname !== '/' && (
         <footer className="site-foot mono">
-          <span>{content.origin === 'supabase' ? t('foot_db') : t('foot_local')}</span>
+          <span>{content.origin === 'supabase' ? t('foot_db') : `${t('foot_local')}${content.reason ? ' · ' + content.reason : ''}`}</span>
           <Link to="/credits">{t('foot_credits')}</Link>
         </footer>
       )}

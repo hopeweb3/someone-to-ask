@@ -12,11 +12,17 @@ export type Perspective = {
   id: string; topic_slug: string; person: Person; title: string; historical_context: string
   takeaway_question: string; source_title: string | null; source_url: string | null; display_order: number
 }
-export type Content = { topics: Topic[]; people: Person[]; perspectives: Perspective[]; origin: 'supabase' | 'bundled' }
+export type Content = { topics: Topic[]; people: Person[]; perspectives: Perspective[]; origin: 'supabase' | 'bundled'; reason?: string }
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
-export const supabase: SupabaseClient | null = url && key ? createClient(url, key) : null
+// The project URL is public, so it is the default when the env var is missing or malformed.
+const DEFAULT_URL = 'https://nzmngrtmlsdrptxztnsy.supabase.co'
+const envUrl = String(import.meta.env.VITE_SUPABASE_URL ?? '').trim()
+const envKey = String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '').trim()
+const url = /^https:\/\/[a-z0-9]+\.supabase\.co\/?$/.test(envUrl) ? envUrl : DEFAULT_URL
+// A publishable key (sb_publishable_...) or legacy anon JWT (eyJ...). Anything else, such as a URL pasted by mistake, is rejected.
+const key = /^(sb_publishable_|eyJ)/.test(envKey) ? envKey : ''
+const keyProblem = !envKey ? 'VITE_SUPABASE_PUBLISHABLE_KEY is not set in Vercel' : !key ? 'VITE_SUPABASE_PUBLISHABLE_KEY holds a wrong value (it should start with sb_publishable_)' : ''
+export const supabase: SupabaseClient | null = key ? createClient(url, key) : null
 
 // Bundled copy of the seed. Only used when Supabase cannot be reached, and the UI says so.
 function bundled(): Content {
@@ -35,14 +41,15 @@ function bundled(): Content {
 }
 
 async function fromSupabase(): Promise<Content> {
-  if (!supabase) throw new Error('Supabase env missing')
+  if (!supabase) throw new Error(keyProblem)
   const [t, p, v] = await Promise.all([
     supabase.from('topics').select('id, slug, title, label, keywords, display_order').order('display_order'),
     supabase.from('people').select('id, slug, name_ko, name_en, occupation, biography, portrait_url, portrait_credit, scene_type').order('name_ko'),
     supabase.from('perspectives').select('id, topic_id, person_id, title, historical_context, takeaway_question, source_title, source_url, display_order').eq('published', true).order('display_order'),
   ])
-  if (t.error || p.error || v.error) throw t.error || p.error || v.error
-  if (!t.data?.length || !p.data?.length || !v.data?.length) throw new Error('Supabase tables are empty')
+  const err = t.error || p.error || v.error
+  if (err) throw new Error(`${err.code ? err.code + ' ' : ''}${err.message}`)
+  if (!t.data?.length || !p.data?.length || !v.data?.length) throw new Error('tables exist but are empty: run supabase_setup.sql in the SQL Editor')
   const topicById = Object.fromEntries(t.data.map((x: any) => [x.id, x]))
   const personById = Object.fromEntries(p.data.map((x: any) => [x.id, x]))
   return {
@@ -58,7 +65,7 @@ export function loadContent(): Promise<Content> {
   if (!cache) {
     cache = fromSupabase().catch((e) => {
       console.warn('[someone-to-ask] Supabase read failed, showing bundled copy:', e?.message || e)
-      return bundled()
+      return { ...bundled(), reason: String(e?.message || e).slice(0, 160) }
     })
   }
   return cache
@@ -78,6 +85,7 @@ export function localize(c: Content, lang: 'ko' | 'en' | 'zh'): Content {
   })
   return {
     origin: c.origin,
+    reason: c.reason,
     people: c.people.map(person),
     topics: c.topics.map((t) => ({
       ...t,
